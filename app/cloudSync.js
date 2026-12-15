@@ -285,5 +285,11 @@ window.AppCloudSync = (function () {
     });
   }
 
-  return { init, openModal, schedulePush, pull, pushNow };
+  // 当前设备是否已连接私有云同步
+  function isConnected() {
+    const cfg = loadCfg();
+    return Boolean(cfg.token && cfg.gistId);
+  }
+
+  return { init, openModal, schedulePush, pull, pushNow, isConnected };
 })();

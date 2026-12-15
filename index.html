@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>备婚工作台</title>
-  <link rel="stylesheet" href="./app/styles.css?v=20261215-13" />
+  <link rel="stylesheet" href="./app/styles.css?v=20261215-14" />
 </head>
 <body>
   <header class="topbar">
@@ -74,13 +74,16 @@
       </div>
     </section>
 
-    <!-- 第二页：已定方案（全部数据存在私有云，公开仓库不留任何私人信息） -->
+    <!-- 第二页：已定方案（仅已同步设备显示，陌生人访问为空白） -->
     <section class="tab-panel" id="panel-venues">
       <h2 class="block-title">场地</h2>
       <div class="card" id="confirmedVenue"></div>
 
       <h2 class="block-title">策划</h2>
       <div class="card" id="confirmedPlanner"></div>
+
+      <h2 class="block-title" id="refTitle" hidden>参考布置</h2>
+      <div class="card" id="refGallery" hidden></div>
     </section>
 
     <!-- 第三页：房餐实时核算 + 分组统计 + 可编辑宾客名单 -->
@@ -162,14 +165,14 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app/data.js?v=20261215-13"></script>
-  <script src="./app/guestData.js?v=20261215-13"></script>
-  <script src="./app/fileSync.js?v=20261215-13"></script>
-  <script src="./app/cloudSync.js?v=20261215-13"></script>
-  <script src="./app/store.js?v=20261215-13"></script>
-  <script src="./app/homeView.js?v=20261215-13"></script>
-  <script src="./app/guestView.js?v=20261215-13"></script>
-  <script src="./app/venueView.js?v=20261215-13"></script>
-  <script src="./app/app.js?v=20261215-13"></script>
+  <script src="./app/data.js?v=20261215-14"></script>
+  <script src="./app/guestData.js?v=20261215-14"></script>
+  <script src="./app/fileSync.js?v=20261215-14"></script>
+  <script src="./app/cloudSync.js?v=20261215-14"></script>
+  <script src="./app/store.js?v=20261215-14"></script>
+  <script src="./app/homeView.js?v=20261215-14"></script>
+  <script src="./app/guestView.js?v=20261215-14"></script>
+  <script src="./app/venueView.js?v=20261215-14"></script>
+  <script src="./app/app.js?v=20261215-14"></script>
 </body>
 </html>
