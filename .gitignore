@@ -1,0 +1,18 @@
+# 白名单模式：公开仓库仅保留空壳网页程序（零个人隐私、零名单、零合同、零图片）
+*
+
+!/.gitignore
+!/.nojekyll
+!/index.html
+
+!/app/
+!/app/styles.css
+!/app/data.js
+!/app/guestData.js
+!/app/fileSync.js
+!/app/cloudSync.js
+!/app/store.js
+!/app/homeView.js
+!/app/guestView.js
+!/app/venueView.js
+!/app/app.js
