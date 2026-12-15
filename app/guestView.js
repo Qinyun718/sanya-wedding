@@ -323,7 +323,7 @@ window.AppGuestView = (function () {
         <td><input type="number" min="0" max="20" step="1" value="${Number(g.adults) || 0}" data-f="adults" class="num-inp" /></td>
         <td><input type="number" min="0" max="10" step="1" value="${Number(g.kids) || 0}" data-f="kids" class="num-inp" /></td>
         <td><input type="number" min="0" max="10" step="1" value="${isSharing ? 0 : Number(g.rooms) || 0}" data-f="rooms" class="num-inp ${needRoomWarn ? "room-warn" : ""}" ${isSharing ? "disabled" : ""} title="${isSharing ? `已与 ${escAttr(host.name)} 拼房，房间计在对方名下` : needRoomWarn ? "已确认/待确认但房间数为 0，如不拼房请改为 1" : "房间数"}" /></td>
-        <td><select data-f="roomType" ${isSharing ? "disabled" : ""}>${GD.roomTypes.map((rt) => `<option ${rt === g.roomType ? "selected" : ""}>${rt}</option>`).join("")}</select></td>
+        <td><select data-f="roomType" ${isSharing ? "disabled" : ""}>${(GD.roomTypes || ["普通房", "别墅"]).map((rt) => `<option ${rt === g.roomType ? "selected" : ""}>${rt}</option>`).join("")}</select></td>
         <td>${shareCellHtml}</td>
         <td><input type="number" min="0" max="5" step="1" value="${Number(g.nights) || 0}" data-f="nights" class="num-inp" ${isSharing ? "disabled" : ""} /></td>
         <td class="sub-cell">${roomNights}</td>

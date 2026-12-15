@@ -5,6 +5,9 @@ window.GUEST_DATA = {
   // 通用默认分组（若已同步的名单包含自定义分组，界面会自动显示）
   groups: ["家人", "朋友", "同事", "其他"],
 
+  // 房型选项
+  roomTypes: ["普通房", "别墅"],
+
   // 确认状态（value 存数据，level 控制颜色）
   statuses: [
     { value: "已确认", label: "✅ 已确认", level: "ok" },
