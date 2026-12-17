@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>备婚工作台</title>
-  <link rel="stylesheet" href="./app/styles.css?v=20261217-01" />
+  <link rel="stylesheet" href="./app/styles.css?v=20261217-03" />
 </head>
 <body>
   <header class="topbar">
@@ -83,12 +83,13 @@
       </section>
       <section id="quoteBlock" hidden>
         <div class="block-head"><h2 class="block-title">婚策询价</h2><span class="sub" id="quoteBudget"></span></div>
+        <div id="workSummary" hidden></div>
         <div class="card quote-card">
           <div id="quoteFilters" aria-label="按进度筛选"></div>
           <div class="offer-titles"><span>婚策与时间</span><span>进度</span><span>报价与范围</span><span>下一步</span></div>
           <div id="quoteList"></div>
         </div>
-        <p class="sub quote-hint">点开商家可查看依据、修改进度和补记反馈。未列金额的项目需要另行确认。</p>
+        <p class="sub quote-hint">展开婚策可看图、查出处和补记报价。原帖失效可用「搜标题」。未列金额需另核。</p>
       </section>
       <h2 class="block-title">策划与设计备注</h2>
       <div class="card" id="confirmedPlanner"></div>
@@ -97,6 +98,10 @@
       <details id="oldIdeas" hidden>
         <summary id="refTitle">早期参考布置</summary><div class="card" id="refGallery"></div>
       </details>
+      <dialog id="workZoom" aria-label="婚策案例预览">
+        <form method="dialog"><strong></strong><button class="work-prev" type="button">上一张</button><button class="work-next" type="button">下一张</button><button class="btn btn-ghost btn-sm">关闭</button></form>
+        <div class="work-view"></div>
+      </dialog>
       <dialog id="sceneDialog" aria-labelledby="sceneName">
         <form method="dialog"><h3 id="sceneName"></h3><button class="btn btn-ghost btn-sm">关闭</button></form>
         <img alt=""><p></p>
@@ -183,14 +188,14 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app/data.js?v=20261217-01"></script>
-  <script src="./app/guestData.js?v=20261217-01"></script>
-  <script src="./app/fileSync.js?v=20261217-01"></script>
-  <script src="./app/cloudSync.js?v=20261217-01"></script>
-  <script src="./app/store.js?v=20261217-01"></script>
-  <script src="./app/homeView.js?v=20261217-01"></script>
-  <script src="./app/guestView.js?v=20261217-01"></script>
-  <script src="./app/venueView.js?v=20261217-01"></script>
-  <script src="./app/app.js?v=20261217-01"></script>
+  <script src="./app/data.js?v=20261217-03"></script>
+  <script src="./app/guestData.js?v=20261217-03"></script>
+  <script src="./app/fileSync.js?v=20261217-03"></script>
+  <script src="./app/cloudSync.js?v=20261217-03"></script>
+  <script src="./app/store.js?v=20261217-03"></script>
+  <script src="./app/homeView.js?v=20261217-03"></script>
+  <script src="./app/guestView.js?v=20261217-03"></script>
+  <script src="./app/venueView.js?v=20261217-03"></script>
+  <script src="./app/app.js?v=20261217-03"></script>
 </body>
 </html>

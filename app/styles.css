@@ -302,3 +302,53 @@ textarea { width: 100%; resize: vertical; }
   .calc-params { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .calc-foot,.calc-controls,.table-foot { flex-wrap:wrap; }
 }
+
+/* 婚策作品与询价对照 */
+#workSummary:not([hidden]), .work-heading, #workZoom form { display:flex; align-items:center; gap:12px; justify-content:space-between; }
+#workSummary { background:var(--accent-soft); border-radius:12px; padding:15px 19px; margin-bottom:12px; }
+#workSummary b,.work-heading,.work-sub,.work-check b { color:var(--accent); }
+#workSummary p { margin:4px 0; font-size:13px; }
+#workSummary small { color:var(--sub); }
+.work-more, #workZoom form button { background:white; border:1px solid var(--line); padding:6px 11px; border-radius:9px; font:inherit; font-size:13px; color:var(--accent); cursor:pointer; white-space:nowrap; }
+.work-cover { width:100%; height:64px; object-fit:cover; border-radius:8px; display:block; margin-bottom:6px; }
+.work-count { display:block; color:var(--accent); font-size:12px; margin-top:3px; }
+.work-panel { padding:0 20px 18px; background:#f6faf8; overflow-wrap:anywhere; }
+.work-lead { display:flex; align-items:baseline; gap:10px; }
+.work-lead b { background:var(--accent); border-radius:6px; padding:3px 8px; color:white; font-size:12px; flex-shrink:0; }
+.work-cost { font-size:13px; color:var(--sub); margin:8px 0; }
+.work-message { background:#f0ede6; padding:10px 14px; font-size:13px; border-radius:8px; }
+.work-heading,.work-sub { margin:17px 0 10px; }
+.work-photos,.work-refs { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)); gap:12px; }
+.work-card,.work-ref { min-width:0; background:white; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+.work-strip { display:flex; gap:3px; }
+.work-pic { flex:1; min-width:0; position:relative; border:none; background:#eee; cursor:zoom-in; display:block; }
+.work-pic img { width:100%; height:clamp(235px,23vw,305px); display:block; object-fit:cover; }
+.work-pic span { position:absolute; bottom:10px; left:9px; background:#182f32cf; border-radius:5px; color:white; font-size:12px; padding:4px 8px; }
+.work-series { grid-column:1/-1; }
+.work-series .work-pic img { height:clamp(190px,22vw,300px); }
+.work-series .work-strip:has(>:nth-child(3)) img { object-fit:contain; background:#eae9e5; }
+.work-info { padding:11px 15px 14px; }
+#quoteList .work-info small { margin:0 0 5px; font-size:12px; }
+.work-info p,.work-view p,.work-check { margin-top:5px; color:var(--sub); font-size:13px; line-height:1.7; }
+.work-links:not(:empty) { display:flex; gap:16px; margin-top:9px; flex-wrap:wrap; font-size:13px; text-underline-offset:3px; }
+.work-check { margin-top:15px; border-left:3px solid var(--accent); padding-left:11px; color:var(--text); }
+#workZoom { margin:auto; width:min(830px,96vw); max-height:94dvh; border:0; border-radius:14px; padding:0 15px 15px; color:var(--text); }
+#workZoom::backdrop { background:#142421c9; }
+#workZoom form { position:sticky; top:0; padding:12px 0; background:white; gap:6px; }
+#workZoom strong { flex:1; }
+.work-view img { width:100%; height:auto; max-height:65dvh; object-fit:contain; background:#f5f3f0; display:block; border-radius:8px; margin-bottom:12px; }
+.work-view h3 { font-size:15px; }
+@media (max-width:760px) {
+  #workSummary:not([hidden]),.work-lead { flex-direction:column; align-items:start; gap:7px; }
+  .work-cover { width:63px; height:71px; float:left; margin:0 10px 0 0; }
+  #quoteList .offer-vendor:has(.work-cover) small { display:block!important; margin-left:0; font-size:11px; }
+  .work-panel { padding:0 14px 18px; }
+  .work-series .work-pic img { height:195px; }
+  .work-series .work-strip:has(>:nth-child(3)) { flex-direction:column; }
+  .work-series .work-strip:has(>:nth-child(3)) img { height:auto; max-height:290px; }
+  .work-info { padding:10px 12px 13px; }
+  #workZoom form button { padding:5px 7px; font-size:12px; }
+  #workZoom strong { font-size:13px; }
+}
+
+.work-rating { color:var(--sub); font-size:12px; padding-bottom:7px; }

@@ -1,3 +1,151 @@
+// 案例只读取当前工作台的同步数据，公开页面不预置作品、评论或商家信息。
+window.PlannerCases = (() => {
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  };
+  const button = (cls, label, fn) => {
+    const b = el("button", cls, label);
+    b.type = "button";
+    b.onclick = fn;
+    return b;
+  };
+  function link(url, label) {
+    try {
+      const u = new URL(url);
+      if (u.protocol !== "https:" || !["www.xiaohongshu.com", "weibo.com", "www.sina.cn", "www.scjqwedding.com"].includes(u.host)) return null;
+      const a = el("a", "", label + " ↗");
+      a.target = "_blank";
+      a.rel = "noreferrer noopener";
+      a.href = u.href;
+      return a;
+    } catch { return null; }
+  }
+  function sources(item) {
+    const box = el("div", "work-links");
+    const a = link(item.url, item.xhs ? "小红书原帖" : "查看原文");
+    if (a) box.append(a);
+    if (item.xhs) {
+      const q = encodeURIComponent(item.search || item.title);
+      box.append(link("https://www.xiaohongshu.com/search_result?keyword=" + q, "搜标题"));
+    }
+    return box;
+  }
+  function zoom(name, pictures, index) {
+    const modal = document.getElementById("workZoom");
+    const view = modal.querySelector(".work-view");
+    const idx = modal.querySelector("strong");
+    const previous = modal.querySelector(".work-prev");
+    const next = modal.querySelector(".work-next");
+    function show(i) {
+      index = (i + pictures.length) % pictures.length;
+      const p = pictures[index];
+      const img = el("img");
+      img.src = p.preview;
+      img.alt = p.label;
+      idx.textContent = name + "　" + (index+1) + " / " + pictures.length;
+      view.replaceChildren(img, el("h3", "", p.label), el("p", "", p.item.text), sources(p.item));
+      modal.scrollTop = 0;
+    }
+    previous.hidden = next.hidden = pictures.length < 2;
+    previous.onclick = () => show(index - 1);
+    next.onclick = () => show(index + 1);
+    modal.onkeydown = e => {
+      if (e.key === "ArrowLeft") previous.click();
+      if (e.key === "ArrowRight") next.click();
+    };
+    modal.onclose = () => {
+      view.replaceChildren();
+      modal.onkeydown = modal.onclose = previous.onclick = next.onclick = null;
+    };
+    show(index);
+    modal.showModal();
+  }
+  function add(row, item) {
+    const r = item.review;
+    if (!r || !Array.isArray(r.cases)) return;
+    const panel = el("section","work-panel");
+    const heading = el("div","work-lead");
+    heading.append(el("b","",r.advice), el("span","",r.why));
+    if (r.rank && r.fit) panel.append(el("div","work-rating","跟进顺序 " + r.rank + "　·　个人审美匹配 " + r.fit + " / 5"));
+    panel.append(heading, el("p","work-cost",r.cost));
+    if (r.message) {
+      const note = el("div","work-message");
+      note.append(el("b","","微信记录　"), document.createTextNode(r.message));
+      panel.append(note);
+    }
+    const photos = [], gallery = el("div","work-photos"), refs = el("div","work-refs");
+    r.cases.forEach(c => {
+      if (!c || !c.title) return;
+      const shots = Array.isArray(c.pics) ? c.pics.filter(p => /^data:image\/(webp|jpeg|png);base64,[a-z0-9+/]+=*$/i.test(p.preview)) : [];
+      const tile = el("div",shots.length ? "work-card" : "work-ref");
+      if (shots.length) {
+        const strip = el("div","work-strip");
+        shots.forEach(p => {
+          const i = photos.push({...p,item:c})-1;
+          const b = button("work-pic","", () => zoom(item.name,photos,i));
+          b.setAttribute("aria-label", "放大查看 " + p.label);
+          const img = el("img");
+          img.src = p.preview;
+          img.loading = "lazy";
+          img.alt = p.label;
+          b.append(img, el("span","",p.label));
+          strip.append(b);
+        });
+        tile.append(strip);
+        if (shots.length > 1) tile.classList.add("work-series");
+      }
+      const info = el("div","work-info");
+      info.append(el("small","",c.by),el("h4","",c.title),el("p","",c.text),sources(c));
+      tile.append(info);
+      (shots.length ? gallery : refs).append(tile);
+    });
+    const count = r.cases.filter(c => c.xhs).length;
+    const mini = el("span","work-count", photos.length + " 图 · " + count + " 篇小红书");
+    row.querySelector(".offer-vendor").append(mini);
+    if (photos.length) {
+      const cover = el("img","work-cover");
+      cover.src = photos[r.cover || 0]?.preview || photos[0].preview;
+      cover.alt = "";
+      row.querySelector(".offer-vendor").prepend(cover);
+      const title = el("div","work-heading");
+      title.append(el("b","","案例预览"),button("work-more","逐张看图　"+photos.length+" 张",()=>zoom(item.name,photos,0)));
+      panel.append(title,gallery);
+    }
+    if (refs.childElementCount) panel.append(el("h4","work-sub","更多出处与反馈"),refs);
+    if (r.question) {
+      const ask = el("p","work-check");
+      ask.append(el("b","","下一轮核对　"),document.createTextNode(r.question));
+      panel.append(ask);
+    }
+    panel.append(el("h4","work-sub","更新询价记录"));
+    row.querySelector(".offer-fields").before(panel);
+  }
+  function overview(state,rows) {
+    const top = document.getElementById("workSummary");
+    const summary = state.plannerReview;
+    top.replaceChildren();
+    top.hidden = !summary || !rows.some(r=>r.querySelector(".work-panel"));
+    if (top.hidden) return;
+    const intro = el("div");
+    intro.append(el("b","",summary.title),el("p","",summary.detail),el("small","",summary.asOf));
+    const toggle = button("work-more","展开全部案例",()=>{
+      const visible = rows.filter(r=>!r.hidden);
+      const open = visible.some(r=>!r.open);
+      visible.forEach(r=>r.open=open);
+    });
+    function label() {
+      toggle.textContent=rows.some(r=>!r.hidden && !r.open) ? "展开全部案例" : "收起全部案例";
+    }
+    rows.forEach(row=>row.ontoggle=label);
+    top.append(intro,toggle);
+    return label;
+  }
+  return {add, overview};
+})();
+
 // 场地、婚策与场景均从当前工作台数据读取。
 window.AppVenueView = (function () {
   const { saveState, escAttr } = window.AppStore; // 持久化与转义
@@ -157,8 +305,10 @@ window.AppVenueView = (function () {
           saveState(state);
         });
       });
+      window.PlannerCases?.add(row, item);
       return row;
     });
+    const syncToggle = window.PlannerCases?.overview(state,rows);
     function filter(value) {
       active = value;
       actions.replaceChildren();
@@ -173,6 +323,7 @@ window.AppVenueView = (function () {
         actions.append(button);
       });
       rows.forEach((row, i) => row.hidden = !!active && (items[i].status || "待回复") !== active);
+      syncToggle?.();
     }
     list.replaceChildren(...rows);
     filter("");
