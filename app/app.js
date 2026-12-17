@@ -12,22 +12,20 @@
   // 切换页签（切回首页时顺带刷新最新汇总）
   function switchTab(tab) {
     state.activeTab = VALID_TABS.includes(tab) ? tab : "home";
-    Store.saveState(state);
+    Store.saveState(state, true);
     document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === state.activeTab));
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${state.activeTab}`));
     if (state.activeTab === "home") Home.refresh(state);
+    if (state.activeTab === "venues") Venue.renderVenuePage(state);
+    if (state.activeTab === "guests") Guest.renderCalc(state);
+    document.getElementById("brandSub").textContent = state.plan?.venueName || "";
   }
 
-  // 全量渲染（首次打开时顺带把旧版迁移结果存成新版）
+  // 渲染和切换页面不应产生新的写入时间或触发云端推送。
   function renderAll() {
-    switchTab(state.activeTab);
-    if (state.plan && state.plan.venueName) {
-      const sub = document.getElementById("brandSub");
-      if (sub) sub.textContent = state.plan.venueName;
-    }
     Home.renderHome(state);
     Guest.renderGuestPage(state);
-    Venue.renderVenuePage(state);
+    switchTab(state.activeTab);
   }
 
   // 绑定页面级事件（板块、待办、表格行内的事件在各自视图里绑定）
@@ -163,8 +161,7 @@
   renderAll();
   // 初始化本地自动保存通道与 GitHub 私有 Gist 云同步
   const applyRemote = (remote) => {
-    state = Store.fromSaved(remote);
-    Store.saveState(state, true);
+    state = Store.fromSaved({ ...remote, activeTab: state.activeTab });
     renderAll();
   };
   if (window.AppFileSync) {

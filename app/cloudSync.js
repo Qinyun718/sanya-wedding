@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// GitHub 私有 Gist 多设备云同步（免费、纯前端、凭据仅存当前设备浏览器）
+// GitHub 未列出 Gist 多设备云同步（免费、纯前端、凭据仅存当前设备浏览器）
 // 官方接口文档：https://docs.github.com/en/rest/gists/gists
 // ---------------------------------------------------------------------------
 window.AppCloudSync = (function () {
@@ -24,11 +24,14 @@ window.AppCloudSync = (function () {
 
   // 保存本地云同步配置
   function saveCfg(cfg) {
+    clearTimeout(pushTimer);
     localStorage.setItem(CFG_KEY, JSON.stringify({ token: cfg.token || "", gistId: cfg.gistId || "" }));
   }
 
   // 清除本地云同步配置
   function clearCfg() {
+    clearTimeout(pushTimer);
+    pending = false;
     localStorage.removeItem(CFG_KEY);
     lastSyncedAt = 0;
   }
@@ -50,6 +53,7 @@ window.AppCloudSync = (function () {
   async function api(path, method, token, body) {
     const res = await fetch(`${API_BASE}${path}`, {
       method,
+      cache: "no-store",
       headers: {
         Accept: "application/vnd.github+json",
         Authorization: `Bearer ${token}`,
@@ -65,71 +69,117 @@ window.AppCloudSync = (function () {
     return res.json();
   }
 
-  // 从云端私有 Gist 拉取数据（force=true 时无条件覆盖本地）
-  async function pull(force) {
-    const cfg = loadCfg(); // 当前配置
-    if (!cfg.token || !cfg.gistId) return false;
-    setBtn("☁️ 同步中…", true);
-    try {
-      const gist = await api(`/${cfg.gistId}`, "GET", cfg.token); // Gist 元数据与内容
-      const file = gist.files && gist.files[FILE_NAME]; // 目标 JSON 文件
-      if (!file || !file.content) {
-        setBtn("☁️ 已连接", true);
+  // 同一页面的读写按顺序执行，切换设备时先检查云端版本。
+  let pending = false;
+  let queue = Promise.resolve();
+  function enqueue(fn) {
+    queue = queue.then(fn, fn);
+    return queue;
+  }
+
+  async function readRecord(cfg) {
+    if (!/^[a-f0-9]+$/i.test(cfg.gistId)) throw new Error("请检查 Gist ID");
+    const gist = await api(`/${cfg.gistId}`, "GET", cfg.token);
+    if (gist.public) throw new Error("不能向公开 Gist 同步婚礼资料");
+    const file = gist.files && gist.files[FILE_NAME];
+    if (!file || !file.content || file.truncated) throw new Error("云档缺失或不完整，已停止同步");
+    const value = JSON.parse(file.content);
+    if (!value || !Array.isArray(value.guests) || !Array.isArray(value.expenses) || !Array.isArray(value.todos))
+      throw new Error("云档格式不完整");
+    return value;
+  }
+
+  function conflict() {
+    setBtn("☁️ 待核对", false);
+    toast("本机与云端不同，已暂停覆盖。请先导出备份，再到云同步核对。");
+    return false;
+  }
+
+  function pull(force) {
+    const cfg = loadCfg();
+    if (!cfg.token || !cfg.gistId) return Promise.resolve(false);
+    return enqueue(async () => {
+      if (cfg.gistId !== loadCfg().gistId) return false;
+      setBtn("☁️ 同步中…", true);
+      try {
+        const parsed = await readRecord(cfg);
+        if (cfg.gistId !== loadCfg().gistId) return false;
+        const remoteAt = Number(parsed._updatedAt) || 0;
+        const localAt = Number(getStateFn()?._updatedAt) || 0;
+        if (pending && !force) {
+          if (remoteAt !== lastSyncedAt) return conflict();
+          setBtn("☁️ 待上传", false);
+          return false;
+        }
+        if (force && (pending || localAt > remoteAt) &&
+          !confirm("本机有较新或未上传的改动。拉取将覆盖本机内容，确定继续吗？")) return conflict();
+        if (force || remoteAt > localAt) {
+          clearTimeout(pushTimer);
+          pending = false;
+          lastSyncedAt = remoteAt;
+          onRemoteFn(parsed);
+          setBtn("☁️ 已同步", true);
+          return true;
+        }
+        if (localAt > remoteAt) return conflict();
+        lastSyncedAt = remoteAt;
+        setBtn("☁️ 已同步", true);
+        return false;
+      } catch (e) {
+        setBtn("☁️ 同步失败", false);
+        if (force) toast(`拉取失败：${e.message}`);
         return false;
       }
-      const parsed = JSON.parse(file.content); // 云端数据载荷
-      const remoteAt = Number(parsed._updatedAt) || 0; // 云端更新时间戳
-      const localState = getStateFn ? getStateFn() : null; // 当前本地状态
-      const localAt = Number(localState && localState._updatedAt) || 0; // 本地更新时间戳
-      if (force || remoteAt > localAt) {
-        lastSyncedAt = remoteAt;
-        if (onRemoteFn) onRemoteFn(parsed);
-        setBtn("☁️ 已同步", true);
+    });
+  }
+
+  function pushNow(state, silent) {
+    const cfg = loadCfg();
+    if (!cfg.token) return Promise.resolve(false);
+    return enqueue(async () => {
+      if (cfg.gistId !== loadCfg().gistId || state !== getStateFn()) return false;
+      setBtn("☁️ 同步中…", true);
+      try {
+        if (cfg.gistId) {
+          const previous = await readRecord(cfg);
+          if (cfg.gistId !== loadCfg().gistId || state !== getStateFn()) return false;
+          const remoteAt = Number(previous._updatedAt) || 0;
+          if (remoteAt !== lastSyncedAt) {
+            if (silent || !confirm("云端已有不同版本，确定使用本机数据覆盖云端吗？")) return conflict();
+            state._updatedAt = Math.max(remoteAt + 1, Date.now());
+            window.AppStore.saveState(state, true);
+          }
+        }
+        const stamp = Number(state._updatedAt) || Date.now();
+        const content = JSON.stringify({...state, _updatedAt:stamp}, null, 2);
+        if (new Blob([content]).size > 950000) throw new Error("云档过大，请先导出备份");
+        const files = { [FILE_NAME]: {content} };
+        if (!cfg.gistId) {
+          const created = await api("", "POST", cfg.token, {
+            description: "Wedding Workbench Sync", public: false, files
+          });
+          cfg.gistId = created.id;
+          saveCfg(cfg);
+        } else {
+          await api(`/${cfg.gistId}`, "PATCH", cfg.token, { files });
+        }
+        lastSyncedAt = stamp;
+        pending = Number(getStateFn()?._updatedAt) > stamp;
+        setBtn(pending ? "☁️ 待上传" : "☁️ 已同步", !pending);
+        if (!silent) toast("已同步到云端");
         return true;
+      } catch (e) {
+        setBtn("☁️ 同步失败", false);
+        if (!silent) toast(`同步失败：${e.message}`);
+        return false;
       }
-      setBtn("☁️ 已同步", true);
-      return false;
-    } catch (e) {
-      setBtn("☁️ 同步失败", false);
-      if (force) toast(`拉取失败：${e.message}`);
-      return false;
-    }
+    });
   }
 
-  // 立即推送当前状态到私有 Gist（若无 gistId 则自动创建私密 Gist）
-  async function pushNow(state, silent) {
-    const cfg = loadCfg(); // 当前配置
-    if (!cfg.token) return false;
-    const payload = { ...state, _updatedAt: Number(state._updatedAt) || Date.now() }; // 带时间戳的状态
-    const files = { [FILE_NAME]: { content: JSON.stringify(payload, null, 2) } }; // Gist 文件映射
-    setBtn("☁️ 同步中…", true);
-    try {
-      if (!cfg.gistId) {
-        const created = await api("", "POST", cfg.token, {
-          description: "Sanya Wedding Workbench Sync (Private)",
-          public: false,
-          files
-        });
-        cfg.gistId = created.id;
-        saveCfg(cfg);
-      } else {
-        await api(`/${cfg.gistId}`, "PATCH", cfg.token, { files });
-      }
-      lastSyncedAt = payload._updatedAt;
-      setBtn("☁️ 已同步", true);
-      if (!silent) toast("已同步到云端");
-      return true;
-    } catch (e) {
-      setBtn("☁️ 同步失败", false);
-      if (!silent) toast(`同步失败：${e.message}`);
-      return false;
-    }
-  }
-
-  // 本地保存状态后调用：防抖自动推送到云端
   function schedulePush(state) {
-    const cfg = loadCfg(); // 当前配置
+    const cfg = loadCfg();
     if (!cfg.token || !cfg.gistId) return;
+    pending = true;
     clearTimeout(pushTimer);
     pushTimer = setTimeout(() => pushNow(state, true), 1200);
   }
@@ -142,7 +192,7 @@ window.AppCloudSync = (function () {
   // 解析同步码
   function decodeCode(code) {
     const obj = JSON.parse(atob(code.trim())); // 解码后的配置对象
-    if (!obj.t || !obj.g) throw new Error("格式无效");
+    if (typeof obj.t !== "string" || !obj.t || !/^[a-f0-9]+$/i.test(obj.g || "")) throw new Error("格式无效");
     return { token: obj.t, gistId: obj.g };
   }
 
@@ -219,13 +269,14 @@ window.AppCloudSync = (function () {
     document.getElementById("btnCloudCopyCode").addEventListener("click", async () => {
       const cfg = loadCfg();
       if (!cfg.token || !cfg.gistId) return;
+      if (!confirm("链接含 GitHub 访问令牌。请只在自己的设备间传递，确认复制吗？")) return;
       const base = location.protocol.startsWith("http") && !/^(127\.0\.0\.1|localhost)$/.test(location.hostname)
         ? `${location.origin}${location.pathname}`
         : ONLINE_URL; // 本地打开时也直接生成线上专属链接
       const link = `${base}#sync=${encodeURIComponent(encodeCode(cfg))}`; // 一键接入链接
       try {
         await navigator.clipboard.writeText(link);
-        toast("已复制一键同步链接，发给另一台设备点开即可");
+        toast("已复制，仅供本人设备使用");
       } catch {
         prompt("请复制下面的一键同步链接（切勿公开发布）：", link);
       }
@@ -264,6 +315,7 @@ window.AppCloudSync = (function () {
   // 初始化：优先处理一键同步链接，自动拉取云端最新 + 切回页面时静默检查更新
   function init(getState, onRemote) {
     getStateFn = getState;
+    lastSyncedAt = Number(getState()?._updatedAt) || 0;
     onRemoteFn = onRemote;
     bindModal();
     const fromLink = consumeHashLink(); // 是否通过一键链接首次接入

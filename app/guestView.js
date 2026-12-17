@@ -59,9 +59,9 @@ window.AppGuestView = (function () {
 
     const dinnerPax = adults + (p.addCoupleDinner ? 2 : 0); // 晚宴成人席位
     const contractExtraNights = Number(p.contractExtraNights) || 0; // 合同已锁额外增订房晚（默认 6 晚）
-    const contractExtraCost = contractExtraNights * (Number(p.contractExtraRate) || 950); // 合同增订房费（¥5,700）
-    const contractTotal = (Number(p.packagePrice) || 0) + contractExtraCost; // 合同已锁总额（¥79,699，不可减房）
-    const lockedRoomNights = (Number(p.includedRoomNights) || 0) + contractExtraNights; // 合同总锁普通房晚（28 + 6 = 34）
+    const contractExtraCost = contractExtraNights * (Number(p.contractExtraRate) || 950); // 增订房费
+    const contractTotal = (Number(p.packagePrice) || 0) + contractExtraCost; // 合同已锁总额
+    const lockedRoomNights = (Number(p.includedRoomNights) || 0) + contractExtraNights; // 合同总锁普通房晚
     const pendingRoomNights = Math.max(0, stdNights - lockedRoomNights); // 超出合同后续待追加房晚
     const unusedLockedNights = Math.max(0, lockedRoomNights - stdNights); // 若名单缩减，合同内未用完的房晚（不可退）
     const pendingRoomCost = pendingRoomNights * (Number(p.extraRoomRate) || 0); // 待追加房晚预估费（元）
@@ -104,7 +104,7 @@ window.AppGuestView = (function () {
 
     el.innerHTML = `
       <div class="calc-head">
-        <h3>${(state.plan && state.plan.venueName) || "场地与房餐核算"}</h3>
+        <h3>${escAttr(state.plan?.venueName || "场地与房餐核算")}</h3>
         <div class="calc-controls">
           <select id="guestScopeSel" aria-label="统计口径">
             <option value="likely" ${state.guestScope === "likely" ? "selected" : ""}>已确认 + 待确认</option>
@@ -122,7 +122,7 @@ window.AppGuestView = (function () {
         <div class="calc-box">
           <span>人数</span>
           <strong id="ckPax">${c.adults} 成人${c.kids ? ` · ${c.kids} 小孩` : ""}</strong>
-          <small id="ckPaxSub">晚宴 ${c.dinnerPax} 人（超 ${c.extraDinnerPax}）</small>
+          <small id="ckPaxSub">成人计费 ${c.dinnerPax} 位（超套餐 ${c.extraDinnerPax}）</small>
         </div>
         <div class="calc-box">
           <span>房间</span>
@@ -161,7 +161,7 @@ window.AppGuestView = (function () {
       const n = calcSummary(state); // 最新核算结果
       const rest = (Number(state.budgetCap) || 0) * 10000 - n.grandTotal; // 剩余预算
       el.querySelector("#ckPax").textContent = `${n.adults} 成人${n.kids ? ` · ${n.kids} 小孩` : ""}`;
-      el.querySelector("#ckPaxSub").textContent = `晚宴 ${n.dinnerPax} 人（超 ${n.extraDinnerPax}）`;
+      el.querySelector("#ckPaxSub").textContent = `成人计费 ${n.dinnerPax} 位（超套餐 ${n.extraDinnerPax}）`;
       el.querySelector("#ckRooms").textContent = `${n.stdRooms} 间${n.villas ? ` + ${n.villas} 别墅` : ""}`;
       el.querySelector("#ckRoomsSub").textContent = buildRoomSub(n);
       el.querySelector("#ckHotel").textContent = yuan(n.hotelTotal);
@@ -222,7 +222,7 @@ window.AppGuestView = (function () {
       const isCur = state.guestFilterGroup === grp;
       return `
         <button type="button" class="group-chip ${isCur ? "active" : ""}" data-grp="${escAttr(grp)}">
-          <strong>${grp}</strong>
+          <strong>${escAttr(grp)}</strong>
           <span>${rooms} 间${villa ? ` + ${villa} 别墅` : ""} · ${adults} 人${kids ? ` + ${kids} 娃` : ""}</span>
         </button>
       `;
@@ -312,12 +312,12 @@ window.AppGuestView = (function () {
             ${hostCandidates
               .filter((x) => x.id !== g.id)
               .sort((a, b) => Number(b.group === g.group) - Number(a.group === g.group))
-              .map((x) => `<option value="${escAttr(x.id)}" ${x.id === g.shareWith ? "selected" : ""}>拼 ${escAttr(x.name)}（${x.group}）</option>`)
+              .map((x) => `<option value="${escAttr(x.id)}" ${x.id === g.shareWith ? "selected" : ""}>拼 ${escAttr(x.name)}（${escAttr(x.group)}）</option>`)
               .join("")}
           </select>`;
 
       tr.innerHTML = `
-        <td><select data-f="group">${groupsOf(state).map((grp) => `<option ${grp === g.group ? "selected" : ""}>${grp}</option>`).join("")}</select></td>
+        <td><select data-f="group">${groupsOf(state).map((grp) => `<option ${grp === g.group ? "selected" : ""}>${escAttr(grp)}</option>`).join("")}</select></td>
         <td><input type="text" value="${escAttr(g.name)}" data-f="name" /></td>
         <td><select data-f="status" class="status-sel st-${lv}">${GD.statuses.map((st) => `<option value="${st.value}" ${st.value === g.status ? "selected" : ""}>${st.label}</option>`).join("")}</select></td>
         <td><input type="number" min="0" max="20" step="1" value="${Number(g.adults) || 0}" data-f="adults" class="num-inp" /></td>

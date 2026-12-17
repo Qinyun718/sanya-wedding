@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>备婚工作台</title>
-  <link rel="stylesheet" href="./app/styles.css?v=20261215-14" />
+  <link rel="stylesheet" href="./app/styles.css?v=20261217-01" />
 </head>
 <body>
   <header class="topbar">
@@ -19,7 +19,7 @@
       <nav class="tabs" aria-label="页面切换">
         <button class="tab active" data-tab="home">预算 · 记账 · 进度</button>
         <button class="tab" data-tab="guests">宾客与核算</button>
-        <button class="tab" data-tab="venues">已定方案</button>
+        <button class="tab" data-tab="venues">场地与婚策</button>
       </nav>
       <div class="actions">
         <button class="btn btn-ghost" id="btnCloudSync" type="button">☁️ 云同步</button>
@@ -74,19 +74,36 @@
       </div>
     </section>
 
-    <!-- 第二页：已定方案（仅已同步设备显示，陌生人访问为空白） -->
     <section class="tab-panel" id="panel-venues">
-      <h2 class="block-title">场地</h2>
-      <div class="card" id="confirmedVenue"></div>
-
-      <h2 class="block-title">策划</h2>
+      <section id="designBlock" hidden>
+        <h2 class="block-title" id="designHeading"></h2>
+        <div id="designGallery"></div>
+        <p id="designFlow"></p>
+        <p class="sub" id="seatSummary"></p>
+      </section>
+      <section id="quoteBlock" hidden>
+        <div class="block-head"><h2 class="block-title">婚策询价</h2><span class="sub" id="quoteBudget"></span></div>
+        <div class="card quote-card">
+          <div id="quoteFilters" aria-label="按进度筛选"></div>
+          <div class="offer-titles"><span>婚策与时间</span><span>进度</span><span>报价与范围</span><span>下一步</span></div>
+          <div id="quoteList"></div>
+        </div>
+        <p class="sub quote-hint">点开商家可查看依据、修改进度和补记反馈。未列金额的项目需要另行确认。</p>
+      </section>
+      <h2 class="block-title">策划与设计备注</h2>
       <div class="card" id="confirmedPlanner"></div>
-
-      <h2 class="block-title" id="refTitle" hidden>参考布置</h2>
-      <div class="card" id="refGallery" hidden></div>
+      <h2 class="block-title">场地与合同</h2>
+      <div class="card" id="confirmedVenue"></div>
+      <details id="oldIdeas" hidden>
+        <summary id="refTitle">早期参考布置</summary><div class="card" id="refGallery"></div>
+      </details>
+      <dialog id="sceneDialog" aria-labelledby="sceneName">
+        <form method="dialog"><h3 id="sceneName"></h3><button class="btn btn-ghost btn-sm">关闭</button></form>
+        <img alt=""><p></p>
+      </dialog>
     </section>
 
-    <!-- 第三页：房餐实时核算 + 分组统计 + 可编辑宾客名单 -->
+    <!-- 房餐核算与名单 -->
     <section class="tab-panel" id="panel-guests">
       <div class="card" id="westinCalc"></div>
 
@@ -131,13 +148,14 @@
     </section>
   </main>
 
-  <!-- GitHub 私有 Gist 云同步弹窗 -->
+  <!-- GitHub Gist 云同步弹窗 -->
   <div class="modal-mask" id="cloudModal" hidden>
     <div class="modal-box" role="dialog" aria-modal="true" aria-label="多设备云同步">
       <div class="modal-head">
         <h3>☁️ 多设备云同步</h3>
         <button class="btn btn-ghost btn-sm" id="btnCloudClose" type="button">关闭</button>
       </div>
+      <p class="hint">同步链接包含访问令牌，只在自己的设备间使用。知道 Gist 地址的人可以读取云档，请勿转发。</p>
       <div class="modal-row">
         <input type="password" id="cloudCodeInput" placeholder="另一台设备粘贴同步码" />
         <button class="btn btn-ghost btn-sm" id="btnCloudApplyCode" type="button">一键接入</button>
@@ -149,8 +167,8 @@
           <input type="password" id="cloudToken" placeholder="ghp_..." required />
         </label>
         <label class="field">
-          <span>Gist ID（首次留空，自动建私密云档）</span>
-          <input type="text" id="cloudGistId" placeholder="首次连接留空即可" />
+          <span>Gist ID（首次留空，创建未列出的 Gist）</span>
+          <input type="password" id="cloudGistId" placeholder="首次连接留空即可" />
         </label>
         <button class="btn" type="submit">保存并连接</button>
       </form>
@@ -165,14 +183,14 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app/data.js?v=20261215-14"></script>
-  <script src="./app/guestData.js?v=20261215-14"></script>
-  <script src="./app/fileSync.js?v=20261215-14"></script>
-  <script src="./app/cloudSync.js?v=20261215-14"></script>
-  <script src="./app/store.js?v=20261215-14"></script>
-  <script src="./app/homeView.js?v=20261215-14"></script>
-  <script src="./app/guestView.js?v=20261215-14"></script>
-  <script src="./app/venueView.js?v=20261215-14"></script>
-  <script src="./app/app.js?v=20261215-14"></script>
+  <script src="./app/data.js?v=20261217-01"></script>
+  <script src="./app/guestData.js?v=20261217-01"></script>
+  <script src="./app/fileSync.js?v=20261217-01"></script>
+  <script src="./app/cloudSync.js?v=20261217-01"></script>
+  <script src="./app/store.js?v=20261217-01"></script>
+  <script src="./app/homeView.js?v=20261217-01"></script>
+  <script src="./app/guestView.js?v=20261217-01"></script>
+  <script src="./app/venueView.js?v=20261217-01"></script>
+  <script src="./app/app.js?v=20261217-01"></script>
 </body>
 </html>

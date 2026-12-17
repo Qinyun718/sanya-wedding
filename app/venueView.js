@@ -1,25 +1,6 @@
-// ---------------------------------------------------------------------------
-// 已定方案视图：仅对已接入云同步的设备/本地展示已定场地与参考布置；陌生人访问保持空白
-// ---------------------------------------------------------------------------
+// 场地、婚策与场景均从当前工作台数据读取。
 window.AppVenueView = (function () {
   const { saveState, escAttr } = window.AppStore; // 持久化与转义
-
-  // 已签约场地的初始预填（仅在已接入云同步且尚未填写时自动写入私有云）
-  const DEFAULT_PLAN = {
-    venueName: "三亚海棠湾民生威斯汀度假酒店 · 汀海草坪",
-    venueStatus: "已签合同",
-    venueNote: [
-      "婚礼日期：2027-10-30（周六）· 入住 10/29–10/31 两晚",
-      "合同总额：¥79,699（30 人套餐 ¥73,999 + 增订 6 房晚 ¥5,700）",
-      "房晚与餐饮：34 间夜豪华双床 + 1 两居别墅×2 晚 · 30 人自助晚宴 · 均含双早",
-      "付款节点：2026/12/18 ¥39,849 · 2027/08/30 ¥23,910 · 2027/09/30 ¥15,940",
-      "权益与调房：45 分乐队 · 6 次商务车接送 · 免费雨备 · 2027/09/30 前可微调房型",
-      "酒店对接：张舒豪（海棠湾威斯汀）"
-    ].join("\n"),
-    plannerName: "待定稿",
-    plannerStatus: "对接中：尚诚 / 岛旅纪",
-    plannerNote: ""
-  };
 
   // 参考布置缩略图列表（公开网络参考图，仅对已连接云同步或本地打开时显示）
   const REF_IMAGES = [
@@ -77,28 +58,137 @@ window.AppVenueView = (function () {
     el.innerHTML = `<div class="ref-tiles">${tiles}</div>`;
   }
 
-  // 已定方案页全量渲染
-  function renderVenuePage(state) {
-    const authed = isAuthorized(); // 是否已接入私有云或本地打开
-    const plan = state.plan || (state.plan = {});
-    if (authed && !plan.venueName && !plan.venueNote) {
-      Object.assign(plan, DEFAULT_PLAN);
-      saveState(state);
-      const sub = document.getElementById("brandSub");
-      if (sub) sub.textContent = plan.venueName;
-    }
-    renderPlanCard("confirmedVenue", state, ["venueName", "venueStatus", "venueNote"], [
-      "已定场地名称",
-      "状态（如：已签合同）",
-      "记录婚礼日期、合同金额、房晚与餐饮、付款节点、权益等…"
-    ]);
-    renderPlanCard("confirmedPlanner", state, ["plannerName", "plannerStatus", "plannerNote"], [
-      "已定策划团队（定稿后填写）",
-      "状态（如：待定稿 / 已定稿）",
-      "记录策划报价、场布方案、四大金刚、对接人等…"
-    ]);
-    renderInspirations(authed);
+  function showDesign(state) {
+    const design = state.plan?.design;
+    const section = document.getElementById("designBlock");
+    const gallery = document.getElementById("designGallery");
+    gallery.replaceChildren();
+    const scenes = Array.isArray(design?.scenes) ? design.scenes : [];
+    section.hidden = !scenes.length;
+    if (!scenes.length) return;
+    const head = document.getElementById("designHeading");
+    head.textContent = [design.title, design.version].filter(Boolean).join("　·　");
+    const status = document.getElementById("seatSummary");
+    const confirmed = state.guests.filter(g => g.status === "已确认");
+    const total = key => confirmed.reduce((sum, g) => sum + (Number(g[key]) || 0), 0);
+    const p = state.westinPricing;
+    status.textContent = [
+      design.seats ? "设计 " + design.seats + " 席" : "",
+      "名单已确认 " + total("adults") + " 成人、" + total("kids") + " 儿童",
+      p.includedDinnerPax ? "套餐含 " + p.includedDinnerPax + " 人" : "",
+      "另计新人 " + (p.addCoupleDinner ? "已开启" : "未开启"),
+      "儿童计费待核"
+    ].filter(Boolean).join("　·　");
+    document.getElementById("designFlow").textContent = design.flow || "";
+    const dialog = document.getElementById("sceneDialog");
+    scenes.forEach(scene => {
+      if (!scene || !/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(scene.preview)) return;
+      const tile = document.createElement("button");
+      tile.type = "button";
+      tile.className = "scene";
+      const img = new Image();
+      img.alt = "";
+      img.src = scene.preview;
+      const name = document.createElement("strong");
+      name.textContent = scene.title;
+      const caption = document.createElement("span");
+      caption.textContent = scene.caption;
+      tile.append(img, name, caption);
+      tile.addEventListener("click", () => {
+        dialog.querySelector("img").src = img.src;
+        dialog.querySelector("img").alt = name.textContent;
+        dialog.querySelector("h3").textContent = name.textContent;
+        dialog.querySelector("p").textContent = caption.textContent;
+        dialog.showModal();
+      });
+      gallery.appendChild(tile);
+    });
   }
 
+  function renderQuotes(state) {
+    const area = document.getElementById("quoteBlock");
+    const list = document.getElementById("quoteList");
+    const actions = document.getElementById("quoteFilters");
+    const items = Object.values(state.plannerNotes || {}).filter(item => item && item.name);
+    area.hidden = items.length === 0;
+    if (!items.length) return;
+    const budget = Math.round((state.budget.decor + state.budget.media) * 10000);
+    document.getElementById("quoteBudget").textContent =
+      "布置及四大规划 ¥" + budget.toLocaleString("zh-CN") + "　·　询价不计入支出";
+    const modes = ["书面报价", "微信初估", "待回复", "仅案例", "已暂停", "已选定"];
+    let active = "";
+    const rows = items.map(item => {
+      const row = document.createElement("details");
+      const status = modes.includes(item.status) ? item.status : "待回复";
+      const fields = [["name", "婚策"], ["asOf", "记录时间"], ["amount", "金额或进度"],
+        ["scope", "包含范围"], ["follow", "下一步"], ["note", "原始依据与补充"]];
+      row.innerHTML = `
+        <summary>
+          <span class="offer-vendor"><b></b><small></small></span>
+          <span class="badge"></span>
+          <span class="offer-scope"><b></b><small></small></span>
+          <span class="offer-next"></span>
+        </summary>
+        <div class="offer-fields">
+          <label>状态<select data-field="status">${modes.map(m => `<option>${m}</option>`).join("")}</select></label>
+          ${fields.map(([key,label],i) => `<label>${label}${i < 3
+            ? `<input data-field="${key}">`
+            : `<textarea rows="4" data-field="${key}"></textarea>`}</label>`).join("")}
+        </div>`;
+      function update() {
+        row.querySelector(".offer-vendor b").textContent = item.name;
+        row.querySelector(".offer-vendor small").textContent = item.asOf || "";
+        const badge = row.querySelector(".badge");
+        badge.textContent = item.status || status;
+        badge.className = "badge " + (item.status === "待回复" ? "badge-warn" :
+          ["已暂停", "仅案例"].includes(item.status) ? "badge-idle" : "badge-ok");
+        row.querySelector(".offer-scope b").textContent = item.amount || "待报价";
+        row.querySelector(".offer-scope small").textContent = item.scope || "";
+        row.querySelector(".offer-next").textContent = item.follow || "";
+      }
+      update();
+      row.querySelectorAll("[data-field]").forEach(control => {
+        const key = control.dataset.field;
+        control.value = key === "status" ? status : (item[key] || "");
+        control.addEventListener("input", () => {
+          item[key] = control.value;
+          update();
+          if (key === "status") filter("");
+          saveState(state);
+        });
+      });
+      return row;
+    });
+    function filter(value) {
+      active = value;
+      actions.replaceChildren();
+      ["", ...modes].forEach(mode => {
+        const count = items.filter(i => !mode || (i.status || "待回复") === mode).length;
+        if (!count) return;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = (mode || "全部") + " " + count;
+        button.setAttribute("aria-pressed", String(mode === active));
+        button.onclick = () => filter(mode);
+        actions.append(button);
+      });
+      rows.forEach((row, i) => row.hidden = !!active && (items[i].status || "待回复") !== active);
+    }
+    list.replaceChildren(...rows);
+    filter("");
+  }
+
+  function renderVenuePage(state) {
+    renderPlanCard("confirmedVenue", state, ["venueName", "venueStatus", "venueNote"], [
+      "场地名称", "场地状态", "记录日期、房晚、餐饮和付款节点"
+    ]);
+    renderPlanCard("confirmedPlanner", state, ["plannerName", "plannerStatus", "plannerNote"], [
+      "策划团队或当前阶段", "合作进度", "记录场布思路与比价条件"
+    ]);
+    showDesign(state);
+    renderQuotes(state);
+    renderInspirations(isAuthorized());
+    document.getElementById("oldIdeas").hidden = !isAuthorized();
+  }
   return { renderVenuePage };
 })();

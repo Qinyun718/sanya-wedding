@@ -31,7 +31,7 @@ window.AppFileSync = (function () {
       req.onsuccess = () => {
         const tx = req.result.transaction("kv", rw); // 事务对象
         const out = fn(tx.objectStore("kv"));
-        tx.oncomplete = () => resolve(out && out.result !== undefined ? out.result : out);
+        tx.oncomplete = () => resolve(out ? out.result ?? null : null);
         tx.onerror = () => resolve(null);
       };
     });
@@ -105,7 +105,7 @@ window.AppFileSync = (function () {
     }
 
     const savedHandle = await withIdb("readonly", (s) => s.get(IDB_KEY)); // 上次绑定的文件句柄
-    if (savedHandle) {
+    if (savedHandle && typeof savedHandle.queryPermission === "function") {
       pendingHandle = savedHandle;
       if ((await savedHandle.queryPermission({ mode: "readwrite" })) === "granted") {
         fileHandle = savedHandle;
